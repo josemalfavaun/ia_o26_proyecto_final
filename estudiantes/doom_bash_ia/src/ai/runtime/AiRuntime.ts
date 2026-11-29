@@ -17,22 +17,29 @@ import { createSeededRng } from '../sim/rng';
 import type { ExpectimaxBossPolicy } from '../expectimax/policy';
 import { createMctsBossPolicy, type MctsBossPolicy } from '../mcts/policy';
 import { createStalkerManager, type StalkerManager } from '../stalker/manager';
+import { NN_MANEUVERS } from '../neural/mlp';
+import { createNeuralCombatSteer, type NeuralCombatSteer } from '../neural/steer';
+import trainedNet from '../neural/red-pesos.json';
 import type { RaycastBossPolicy } from '../../game/raycast/RaycastBossPolicy';
 import type { RaycastEnemyNavigator } from '../../game/raycast/RaycastEnemyNavigator';
 import type { RaycastEnemy } from '../../game/raycast/RaycastEnemy';
 import type { Waypoint } from '../astar/search';
 
-/** 'acechador': A* para todos y, además, los STALKER se comportan como el alien de Alien: Isolation. */
-export type NavigationMode = 'legacy' | 'astar' | 'acechador';
+/**
+ * 'acechador': A* para todos y, además, los STALKER se comportan como el alien de Alien: Isolation.
+ * 'red': A* para todos y, en combate, los enemigos cuerpo a cuerpo maniobran con la red neuronal entrenada con CMA-ES.
+ */
+export type NavigationMode = 'legacy' | 'astar' | 'acechador' | 'red';
 export type BossDirectorMode = 'rule' | 'expectimax' | 'mcts' | 'bandit';
 
-export const NAVIGATION_MODES: readonly NavigationMode[] = ['legacy', 'astar', 'acechador'];
+export const NAVIGATION_MODES: readonly NavigationMode[] = ['legacy', 'astar', 'acechador', 'red'];
 export const BOSS_DIRECTOR_MODES: readonly BossDirectorMode[] = ['rule', 'expectimax', 'mcts', 'bandit'];
 
 export const NAVIGATION_LABELS: Record<NavigationMode, string> = {
   legacy: 'regla original',
   astar: 'A*',
-  acechador: 'A* + acechador'
+  acechador: 'A* + acechador',
+  red: 'A* + red neuronal'
 };
 export const BOSS_DIRECTOR_LABELS: Record<BossDirectorMode, string> = {
   rule: 'regla original',
@@ -145,6 +152,7 @@ export function parseAiQuery(query: string): { navigation?: NavigationMode; boss
   for (const token of (params.get('ia') ?? '').split(',').map((entry) => entry.trim().toLowerCase())) {
     if (token === 'astar' || token === 'a*') result.navigation = 'astar';
     else if (token === 'acechador' || token === 'alien' || token === 'stalker') result.navigation = 'acechador';
+    else if (token === 'red' || token === 'neuronal') result.navigation = 'red';
     else if (token === 'legacy' || token === 'original') result.navigation = 'legacy';
     else if (token === 'expectimax') result.boss = 'expectimax';
     else if (token === 'mcts') result.boss = 'mcts';
@@ -199,6 +207,8 @@ export interface AiRuntime {
   navigator(): RaycastEnemyNavigator | undefined;
   /** Acechadores estilo Alien (modo 'acechador'), o `undefined` en los demás modos. */
   stalkers(): StalkerManager | undefined;
+  /** Maniobra de combate con la red neuronal (modo 'red'), o `undefined` en los demás modos. */
+  combatNet(): NeuralCombatSteer | undefined;
   /** Política para pasar a `tickRaycastBossVolleys`, o `undefined` en modo original. */
   bossPolicy(): RaycastBossPolicy | undefined;
   cycleNavigation(): NavigationMode;
@@ -245,6 +255,7 @@ export function createAiRuntime(options: AiRuntimeOptions = {}): AiRuntime {
 
   let navigator: AStarNavigator | null = null;
   let stalkerManager: StalkerManager | null = null;
+  let combatNet: NeuralCombatSteer | null = null;
   let expectimax: (RaycastBossPolicy & ExpectimaxBossPolicy) | null = null;
   let mcts: MctsBossPolicy | null = null;
   let selector: ThompsonSelector = createBandit(validCounts(readJson(storage, BANDIT_KEY), arms));
@@ -340,6 +351,11 @@ export function createAiRuntime(options: AiRuntimeOptions = {}): AiRuntime {
       navigator ??= createAStarNavigator();
       return navigator;
     },
+    combatNet() {
+      if (navigationMode !== 'red') return undefined;
+      combatNet ??= createNeuralCombatSteer(trainedNet.weights);
+      return combatNet;
+    },
     stalkers() {
       if (navigationMode !== 'acechador') return undefined;
       stalkerManager ??= createStalkerManager(seed);
@@ -349,6 +365,7 @@ export function createAiRuntime(options: AiRuntimeOptions = {}): AiRuntime {
     cycleNavigation() {
       navigationMode = NAVIGATION_MODES[(NAVIGATION_MODES.indexOf(navigationMode) + 1) % NAVIGATION_MODES.length];
       stalkerManager = null;
+      combatNet = null;
       saveModes();
       return navigationMode;
     },
@@ -419,6 +436,16 @@ export function createAiRuntime(options: AiRuntimeOptions = {}): AiRuntime {
       if (navigationMode !== 'legacy' && navigator) {
         lines.push(`  planes ${navigator.stats.plans} · nodos ${navigator.stats.expanded}`);
         lines.push('  rutas de A* en el minimapa');
+      }
+      if (navigationMode === 'red') {
+        const counts = combatNet?.counts ?? [0, 0, 0, 0];
+        const total = counts.reduce((a, b) => a + b, 0);
+        lines.push(`  red de combate: ${trainedNet.params} pesos, generación ${trainedNet.generation}`);
+        lines.push(
+          total === 0
+            ? '  maniobras: aún ninguna (decide cuando un enemigo te ve)'
+            : `  ${NN_MANEUVERS.map((name, i) => `${name} ${Math.round((counts[i] / total) * 100)}%`).join(' · ')}`
+        );
       }
       if (navigationMode === 'acechador') {
         const views = stalkerManager?.views() ?? [];

@@ -1,6 +1,7 @@
 import type { DirectorConfig } from '../../game/systems/DirectorConfig';
 import type { RaycastBossPolicy } from '../../game/raycast/RaycastBossPolicy';
 import type { RaycastEnemyNavigator } from '../../game/raycast/RaycastEnemyNavigator';
+import type { RaycastEnemyRuntimeModifiers } from '../../game/raycast/RaycastEnemySystem';
 import type { RaycastDifficultyId, SimBotFactory, SimEpisodeResult, SimOutcome } from '../types';
 import { createSimWorld, observeSimWorld, type EnemyScaling, SIM_DEFAULT_DT_MS, stepSimWorld, type SimWorld } from './SimWorld';
 
@@ -25,6 +26,8 @@ export interface EpisodeOptions {
   directorConfig?: Partial<DirectorConfig>;
   /** Fábrica de la política del jefe; se llama una vez por episodio porque la política puede guardar estado. */
   bossPolicyFactory?: (seed: number) => RaycastBossPolicy;
+  /** Fábrica de la maniobra de combate de los enemigos (red neuronal); se llama una vez por episodio. */
+  combatSteerFactory?: (seed: number) => NonNullable<RaycastEnemyRuntimeModifiers['combatSteer']>;
 }
 
 const DEFAULT_MAX_MS = 90_000;
@@ -82,7 +85,8 @@ export function runEpisode(options: EpisodeOptions): SimEpisodeResult {
     invulnerable: options.invulnerable,
     directorConfig: options.directorConfig,
     enemyScaling: options.enemyScaling,
-    bossPolicy: options.bossPolicyFactory?.(options.seed)
+    bossPolicy: options.bossPolicyFactory?.(options.seed),
+    combatSteer: options.combatSteerFactory?.(options.seed)
   });
   const bot = options.bot(options.seed);
   const digest = new Digest();

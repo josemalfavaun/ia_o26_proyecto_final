@@ -17,6 +17,7 @@ sobre todo, **las mide**:
 | Ataques del jefe (comparación) | MCTS con UCT, lazo abierto, sobre el mismo modelo | Expectimax de profundidad 1 a 3 y la regla original |
 | Reto del encuentro con el jefe | Thompson sampling (bandido de nueve brazos) | Epsilon-voraz, UCB1, brazo fijo, azar y la regla original |
 | Bot que juega (en el simulador) | Q-learning tabular jerárquico | Bot guionado, azar y quieto |
+| Maniobra de combate de los enemigos | Red neuronal pequeña (140 pesos) ajustada con CMA-ES separable | La táctica escrita a mano, "siempre acercarse" y una red sin entrenar |
 | Narrador con modelo local | Salida JSON validada con respaldo | Narrador de texto libre del juego base (medido: formato válido en 60 de 60 tras corregir el prompt) |
 
 Todo se evalúa en un simulador determinista (M0) que corre el núcleo real del juego sin navegador. Cada cifra de este
@@ -24,7 +25,8 @@ informe sale de un episodio simulado con semilla fija, con intervalo de confianz
 
 **Resultado en una línea por módulo.** A* sí ayuda a que los enemigos lleguen al jugador. El acechador con filtro de
 partículas encuentra al bot escondido más rápido que la memoria honesta de "última posición vista" e iguala a la del
-juego base, que espía la posición real; su director produce ciclos de tensión y alivio (sección 4.1). Expectimax con el objetivo de
+juego base, que espía la posición real; su director produce ciclos de tensión y alivio (sección 4.1). La red neuronal de combate aprende a acercarse (le gana a
+una red sin entrenar) pero empata con la táctica escrita a mano (sección 7.1). Expectimax con el objetivo de
 daño es un resultado negativo (no le gana a "siempre el mismo ataque"); con el objetivo de ritmo sí acerca el daño a una
 meta. MCTS, sobre el mismo modelo, **no le gana a expectimax** en ninguna celda (otro resultado negativo, explicado en
 la sección 5). El bandido le gana a la regla original y al azar, pero no a un brazo fijo bien escogido ni a epsilon-voraz.
@@ -47,6 +49,7 @@ partidas con personas dependen de que se junten archivos del modo estudio (secci
 | Acechador estilo Alien: filtro de partículas y director con medidor de amenaza | Hecho (28 nov), medido en una arena de escondidas y conectado al juego (tecla `U`) |
 | MCTS con UCT para el jefe (plan de M2) | Hecho (28 nov), medido y conectado al juego. Resultado negativo: no le gana a expectimax |
 | M4 Bot que aprende con Q-learning | Hecho y medido en el simulador (no está conectado al juego). Resultado mixto |
+| Red neuronal de combate ajustada con CMA-ES | Hecho (28 nov), medido y conectado al juego (tecla `U`). Resultado neutro: empata con la táctica original |
 | M5 Narrador con salida estructurada | Hecho y medido con un modelo real: 20 % de respuestas válidas con el primer prompt (error propio) y 100 % con el corregido; el campo `tono` casi no varía |
 | Modo estudio para partidas con personas | Hecho y probado; **datos reales: aún no hay** |
 
@@ -266,6 +269,26 @@ con 5001–5020 y se probó en 100 semillas (10001 en adelante) que no se vieron
 la recompensa agresiva sea una propiedad del algoritmo: cada configuración se entrenó una sola vez, así que no se
 estimó la varianza del entrenamiento. Que el nivel 1 muestre aprendizaje: la curva está en 100 % desde el episodio 187.
 
+### 7.1 Red neuronal de combate ajustada con CMA-ES
+
+**Método.** Cuando un enemigo cuerpo a cuerpo ve al jugador, un perceptrón (12 entradas, 8 neuronas ocultas con tanh, 4
+maniobras; 140 pesos, sin librerías) sustituye a la táctica escrita a mano y elige entre acercarse, rodear por cada
+lado o retroceder. Los pesos se ajustaron con **CMA-ES separable** (λ = 18, 40 generaciones), con aptitud = daño que los
+enemigos le hacen a un bot guionado invulnerable en 60 s con oleadas del director. No se usó retropropagación porque no
+hay "maniobra correcta" que sirva de etiqueta: solo el resultado de la partida. Semillas de entrenamiento nuevas en cada
+generación, validación (5001–5012) para escoger la generación y prueba una sola vez (10001–10100) en tres niveles de
+entrenamiento, uno no visto y un jugador no visto. Detalle en [`docs/RED_NEURONAL.md`](docs/RED_NEURONAL.md); tablas
+en [`resultados/bench-red.md`](resultados/bench-red.md).
+
+**Resultado neutro.** Contra una red sin entrenar, la entrenada hace más daño en los 8 casos (+3.8 a +13.2, todos
+significativos, también en el nivel y el jugador no vistos): aprendió a acercarse. Contra la táctica original y contra
+"siempre acercarse" **empata** en los 8 (ningún IC95 excluye el cero). No descubrió nada mejor que la regla escrita a
+mano.
+
+**Por qué y límites.** La aptitud es muy ruidosa: la validación brinca entre 7.7 y 19.6 sin tendencia, así que la
+generación elegida (la 4) es probablemente un pico de ruido. En este escenario acercarse ya es casi óptimo. Un solo
+entrenamiento, 12 episodios por candidato y solo contra bots.
+
 ## 8. M5: narrador con salida estructurada
 
 Detalle en [`docs/NARRADOR.md`](docs/NARRADOR.md). El narrador base pide texto libre; la versión estructurada pide un
@@ -309,7 +332,7 @@ original. Teclas `I`, `U`, `O` y parámetro `?ia=` de la URL; detalle y límites
 El bandido en el juego elige un brazo cuando aparece el jefe, cierra el encuentro a los 40 s, si el jugador muere o si
 el jefe cae, guarda su creencia en el navegador y empieza otra ventana.
 
-**Qué se verificó.** Pruebas unitarias del runtime (14) y de todo el proyecto (853 en total, en 117 archivos). En el demo desplegado se
+**Qué se verificó.** Pruebas unitarias del runtime (14) y de todo el proyecto (859 en total, en 118 archivos). En el demo desplegado se
 comprobó que A\* planifica rutas (8 planes y 74 nodos en los primeros segundos), que el bandido elige un brazo al aparecer
 el jefe (se vio `ritmo-12`, ventana 6/40 s) y que expectimax muestra su decisión en vivo (1.15 ms por decisión).
 
@@ -370,12 +393,13 @@ arriba; se declaran para que el código de esas carpetas no quede sin explicar:
 
 ```bash
 npm ci
-npm test                             # 117 archivos, 853 pruebas
+npm test                             # 118 archivos, 859 pruebas
 npm run bench:sim
 npm run bench:nav
 npm run bench:boss -- --seeds 40     # varios minutos
 npm run bench:mcts                   # MCTS contra expectimax, unos 15 minutos
 npm run bench:acechador              # acechador estilo Alien, unos 3 minutos
+npm run bench:red                    # red neuronal: entrena 40 generaciones y mide (unos 15 minutos; reescribe los pesos)
 npm run bench:director -- --rebuild  # poco más de un minuto; regenera resultados/ idénticos (verificado el 25-nov)
 npm run bench:director-knobs
 npm run bench:qlearn                 # M4: unos 4 minutos

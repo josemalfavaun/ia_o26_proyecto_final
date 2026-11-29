@@ -71,6 +71,20 @@ export interface RaycastEnemyRuntimeModifiers {
    * Sin él, o si devuelve null, todo funciona exactamente como antes.
    */
   searchGoal?: (enemy: RaycastEnemy, time: number) => RaycastSearchGoal | null;
+  /**
+   * Opcional: hacia dónde moverse en combate cuando un enemigo cuerpo a cuerpo ya ve al jugador (lo usa la red
+   * neuronal). Si devuelve un vector, sustituye a la maniobra táctica de siempre; el ataque no cambia.
+   * Sin él, o si devuelve null, todo funciona exactamente como antes.
+   */
+  combatSteer?: (enemy: RaycastEnemy, context: RaycastCombatSteerContext) => MovementVector | null;
+}
+
+export interface RaycastCombatSteerContext {
+  map: RaycastMap;
+  enemies: readonly RaycastEnemy[];
+  player: RaycastPlayerTarget;
+  distance: number;
+  time: number;
 }
 
 export interface RaycastSearchGoal {
@@ -291,7 +305,11 @@ export function updateRaycastEnemies(
         decision.action === 'CHASE' && !hasSight
           ? modifiers.navigator?.steer(map, enemy, enemies, player.x, player.y, time) ?? undefined
           : undefined;
-      const steer = computeTacticalMoveDirection({
+      const learnedSteer =
+        hasSight && enemy.kind !== 'RANGED'
+          ? modifiers.combatSteer?.(enemy, { map, enemies, player, distance, time }) ?? null
+          : null;
+      const steer = learnedSteer ?? computeTacticalMoveDirection({
         enemy,
         enemies,
         player,

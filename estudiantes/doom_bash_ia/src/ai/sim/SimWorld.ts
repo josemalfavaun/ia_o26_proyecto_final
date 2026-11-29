@@ -25,7 +25,8 @@ import {
   hasLineOfSight,
   updateRaycastEnemies,
   updateRaycastEnemyProjectiles,
-  type RaycastEnemyProjectile
+  type RaycastEnemyProjectile,
+  type RaycastEnemyRuntimeModifiers
 } from '../../game/raycast/RaycastEnemySystem';
 import {
   computeRaycastBossWeaponDamage,
@@ -91,6 +92,8 @@ export interface SimWorldOptions {
   alertRefreshMs?: number;
   /** Política de elección de ataques del jefe. Sin ella, rige la regla original. */
   bossPolicy?: RaycastBossPolicy;
+  /** Maniobra de combate de los enemigos cuerpo a cuerpo (red neuronal). Sin ella, rige la táctica original. */
+  combatSteer?: RaycastEnemyRuntimeModifiers['combatSteer'];
   /**
    * Activa el director de spawns del juego con esta configuración encima de la del nivel. Es lo que el bandido
    * (M3) elige. Ignorado si el nivel no tiene director.
@@ -139,6 +142,7 @@ export interface SimWorld {
   readonly alertRefreshMs: number;
   readonly invulnerable: boolean;
   readonly bossPolicy: RaycastBossPolicy | null;
+  readonly combatSteer: RaycastEnemyRuntimeModifiers['combatSteer'] | null;
   readonly enemyScaling: EnemyScaling;
   readonly director: GameDirector | null;
   /** Presupuesto total de apariciones del director (con la configuración ya mezclada). */
@@ -190,6 +194,7 @@ export function createSimWorld(options: SimWorldOptions): SimWorld {
     alertRefreshMs: options.alertRefreshMs ?? 0,
     invulnerable: options.invulnerable ?? false,
     bossPolicy: options.bossPolicy ?? null,
+    combatSteer: options.combatSteer ?? null,
     enemyScaling,
     director,
     directorBudget: director ? mergedDirector.maxTotalSpawns : 0,
@@ -440,10 +445,11 @@ function stepSimWorldInner(world: SimWorld, action: PlayerAction, dtMs: number):
     );
     world.nextAlertAtMs = world.timeMs + world.alertRefreshMs;
   }
-  const enemyResult = updateRaycastEnemies(world.map, world.enemies, target, world.timeMs, dtMs, {
+  const enemyResult = updateRaycastEnemies(world.map, world.enemies, { ...target, angle: player.angle }, world.timeMs, dtMs, {
     speedMultiplier: 1,
     projectileSpeedMultiplier: 1,
-    navigator: world.navigator ?? undefined
+    navigator: world.navigator ?? undefined,
+    combatSteer: world.combatSteer ?? undefined
   });
   for (const enemy of world.enemies) {
     if (!enemy.alive || world.arrivedIds.has(enemy.id)) continue;

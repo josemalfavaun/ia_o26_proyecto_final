@@ -183,7 +183,7 @@ describe('acechador en el juego', () => {
     expect(manager.views()).toEqual([]);
   });
 
-  it('el runtime rota regla → A* → acechador y solo entonces expone los acechadores', () => {
+  it('el runtime rota regla → A* → acechador → red y solo en acechador expone los acechadores', () => {
     const runtime = createAiRuntime({ seed: 1 });
     expect(runtime.stalkers()).toBeUndefined();
     expect(runtime.cycleNavigation()).toBe('astar');
@@ -193,6 +193,8 @@ describe('acechador en el juego', () => {
     expect(runtime.navigator()).toBeDefined();
     const lines = runtime.panelLines({ nowMs: 0, bossAlive: false, playerAlive: true, health: 100, maxHealth: 100 }).join('\n');
     expect(lines).toContain('acechador');
+    expect(runtime.cycleNavigation()).toBe('red');
+    expect(runtime.stalkers()).toBeUndefined();
     expect(runtime.cycleNavigation()).toBe('legacy');
     expect(createAiRuntime({ seed: 1, query: '?ia=acechador' }).navigationMode).toBe('acechador');
   });

@@ -24,3 +24,5 @@ No subas caras ni datos personales: el repo es público.
 | 2026-11-28 | josemalfavaun | Panel de IA con el modo MCTS en el jefe 1 (decisión, iteraciones y visitas por rama) | evidencia/2026-11-28-panel-mcts.png |
 | 2026-11-28 | josemalfavaun | Acechador estilo Alien: Isolation para los STALKER (filtro de partículas y director con medidor de amenaza), medido en una arena de escondidas con semillas 10001-10100: encuentra más rápido que "última posición vista" y empata con la memoria del juego base | resultados/bench-acechador.md |
 | 2026-11-28 | josemalfavaun | Modo A* + acechador en el nivel 1: nube de partículas en el minimapa y medidor de amenaza en el panel | evidencia/2026-11-28-acechador-minimapa.png |
+| 2026-11-28 | josemalfavaun | Red neuronal de combate (140 pesos) ajustada con CMA-ES separable, 40 generaciones; prueba con semillas 10001-10100: le gana a una red sin entrenar y empata con la táctica original (resultado neutro) | resultados/bench-red.md |
+| 2026-11-28 | josemalfavaun | Modo A* + red neuronal en el nivel 1: panel con generación de los pesos y maniobras elegidas | evidencia/2026-11-28-panel-red-neuronal.png |

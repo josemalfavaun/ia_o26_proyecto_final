@@ -32,7 +32,7 @@ Sin Docker, para desarrollar (Node 22):
 ```bash
 npm ci
 npm run dev          # juego en http://localhost:5173
-npm test             # pruebas unitarias (vitest): 117 archivos, 853 pruebas
+npm test             # pruebas unitarias (vitest): 118 archivos, 859 pruebas
 npm run lint
 ```
 
@@ -43,10 +43,10 @@ Por omisión todo está apagado y el juego se comporta como el original. Se acti
 | Tecla | Qué hace |
 |---|---|
 | `I` | Muestra u oculta el panel de IA (esquina superior derecha) |
-| `U` | Navegación de enemigos: regla original, A* o A* + acechador estilo Alien (filtro de partículas y director de amenaza) |
+| `U` | Enemigos: regla original, A*, A* + acechador estilo Alien (filtro de partículas y director de amenaza) o A* + red neuronal de combate |
 | `O` | Director del jefe: regla original, expectimax, MCTS o bandido Thompson |
 
-También con la URL: `?ia=astar,bandido` (acepta `astar`, `acechador`, `legacy`, `expectimax`, `mcts`, `bandido`, `regla`). Los modos y lo que
+También con la URL: `?ia=astar,bandido` (acepta `astar`, `acechador`, `red`, `legacy`, `expectimax`, `mcts`, `bandido`, `regla`). Los modos y lo que
 aprende el bandido se guardan en el navegador. Detalles en [`docs/PANEL_IA.md`](docs/PANEL_IA.md).
 
 ## Pantallas y atajos para la presentación
@@ -74,6 +74,7 @@ aprende el bandido se guardan en el navegador. Detalles en [`docs/PANEL_IA.md`](
 | M3 Director adaptativo (Thompson sampling) | Hecho y medido; conectado al juego. Resultado mixto | `src/ai/bandit/` | [`docs/DIRECTOR.md`](docs/DIRECTOR.md) |
 | Panel de IA y runtime en el juego | Hecho | `src/ai/runtime/` | [`docs/PANEL_IA.md`](docs/PANEL_IA.md) |
 | M4 Bot jugador con Q-learning | Hecho y medido en el simulador; no se conecta al juego. Resultado mixto | `src/ai/qlearn/` | [`docs/QLEARNING.md`](docs/QLEARNING.md) |
+| Red neuronal de combate (140 pesos) ajustada con CMA-ES separable | Hecho y medido; conectado al juego. Resultado neutro (empata con la táctica original) | `src/ai/neural/` | [`docs/RED_NEURONAL.md`](docs/RED_NEURONAL.md) |
 | M5 Narrador con salida estructurada | Hecho y medido con Ollama (llama3.2:3b): 100 % de respuestas válidas tras corregir el prompt (20 % con el primero) | `server/src/gameMasterStructured.ts` | [`docs/NARRADOR.md`](docs/NARRADOR.md) |
 | Modo estudio (partidas con personas) | Hecho y probado; aún sin datos reales | `src/ai/runtime/AiRuntime.ts`, `src/ai/study/` | [`docs/ESTUDIO.md`](docs/ESTUDIO.md) |
 
@@ -85,6 +86,7 @@ npm run bench:nav                    # M1: algoritmos de ruta y persecución
 npm run bench:boss -- --seeds 40     # M2: jefe (varios minutos)
 npm run bench:mcts                   # M2b: MCTS contra expectimax (unos 15 minutos; `-- --test 20` más rápido)
 npm run bench:acechador              # acechador estilo Alien (unos 3 minutos)
+npm run bench:red                    # red neuronal con CMA-ES: entrena y mide (unos 15 minutos; reescribe los pesos)
 npm run bench:director               # M3: usa resultados/director-tabla.json si existe
 npm run bench:director -- --rebuild  # M3: vuelve a simular la tabla (poco más de un minuto)
 npm run bench:director-knobs         # M3: el resultado negativo del director de spawns

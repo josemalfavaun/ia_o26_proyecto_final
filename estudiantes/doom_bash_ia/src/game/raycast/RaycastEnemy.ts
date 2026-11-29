@@ -9,6 +9,8 @@ export interface RaycastPlayerTarget {
   x: number;
   y: number;
   alive: boolean;
+  /** Hacia dónde mira el jugador (radianes). Opcional: solo lo usa la red neuronal de combate. */
+  angle?: number;
 }
 
 export interface RaycastEnemy {

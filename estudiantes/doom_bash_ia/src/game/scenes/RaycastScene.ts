@@ -722,7 +722,8 @@ export class RaycastScene extends Phaser.Scene {
   private readonly handleCycleAiNavigation = (): void => {
     if (this.gamePaused || !this.aiRuntime) return;
     const mode = this.aiRuntime.cycleNavigation();
-    const label = mode === 'astar' ? 'A*' : mode === 'acechador' ? 'A* + ACECHADOR' : 'REGLA ORIGINAL';
+    const label =
+      mode === 'astar' ? 'A*' : mode === 'acechador' ? 'A* + ACECHADOR' : mode === 'red' ? 'A* + RED NEURONAL' : 'REGLA ORIGINAL';
     this.setCombatMessage(`IA // NAVEGACIÓN: ${label}`, 1400);
     this.aiPanelRefreshAt = 0;
   };
@@ -3362,7 +3363,7 @@ export class RaycastScene extends Phaser.Scene {
     const enemyResult = updateRaycastEnemies(
       this.map,
       this.enemies,
-      { x: this.player.x, y: this.player.y, alive: this.playerAlive },
+      { x: this.player.x, y: this.player.y, alive: this.playerAlive, angle: this.player.angle },
       this.time.now,
       delta,
       {
@@ -3370,7 +3371,8 @@ export class RaycastScene extends Phaser.Scene {
           (this.activeLevelEvent.effects.enemySpeedMultiplier ?? 1) * (this.runModifier?.effects.enemySpeedMul ?? 1),
         projectileSpeedMultiplier: this.activeLevelEvent.effects.enemyProjectileSpeedMultiplier ?? 1,
         navigator: this.aiRuntime?.navigator(),
-        searchGoal: stalkers?.searchGoal
+        searchGoal: stalkers?.searchGoal,
+        combatSteer: this.aiRuntime?.combatNet()?.steer
       }
     );
     if (enemyResult.flashActivations.length > 0) {
