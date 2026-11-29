@@ -26,7 +26,8 @@ informe sale de un episodio simulado con semilla fija, con intervalo de confianz
 **Resultado en una línea por módulo.** A* sí ayuda a que los enemigos lleguen al jugador. El acechador con filtro de
 partículas encuentra al bot escondido más rápido que la memoria honesta de "última posición vista" e iguala a la del
 juego base, que espía la posición real; su director produce ciclos de tensión y alivio (sección 4.1). La red neuronal de combate aprende a acercarse (le gana a
-una red sin entrenar) pero empata con la táctica escrita a mano (sección 7.1). Expectimax con el objetivo de
+una red sin entrenar) pero casi siempre empata con la táctica escrita a mano; una segunda corrida con menos ruido
+muestra una mejora pequeña solo en el escenario de entrenamiento (sección 7.1). Expectimax con el objetivo de
 daño es un resultado negativo (no le gana a "siempre el mismo ataque"); con el objetivo de ritmo sí acerca el daño a una
 meta. MCTS, sobre el mismo modelo, **no le gana a expectimax** en ninguna celda (otro resultado negativo, explicado en
 la sección 5). El bandido le gana a la regla original y al azar, pero no a un brazo fijo bien escogido ni a epsilon-voraz.
@@ -49,7 +50,7 @@ partidas con personas dependen de que se junten archivos del modo estudio (secci
 | Acechador estilo Alien: filtro de partículas y director con medidor de amenaza | Hecho (28 nov), medido en una arena de escondidas y conectado al juego (tecla `U`) |
 | MCTS con UCT para el jefe (plan de M2) | Hecho (28 nov), medido y conectado al juego. Resultado negativo: no le gana a expectimax |
 | M4 Bot que aprende con Q-learning | Hecho y medido en el simulador (no está conectado al juego). Resultado mixto |
-| Red neuronal de combate ajustada con CMA-ES | Hecho (28 nov), medido y conectado al juego (tecla `U`). Resultado neutro: empata con la táctica original |
+| Red neuronal de combate ajustada con CMA-ES | Hecho (28 nov), dos corridas medidas y conectado al juego (tecla `U`). Resultado neutro a ligeramente positivo, no concluyente |
 | M5 Narrador con salida estructurada | Hecho y medido con un modelo real: 20 % de respuestas válidas con el primer prompt (error propio) y 100 % con el corregido; el campo `tono` casi no varía |
 | Modo estudio para partidas con personas | Hecho y probado; **datos reales: aún no hay** |
 
@@ -276,18 +277,23 @@ maniobras; 140 pesos, sin librerías) sustituye a la táctica escrita a mano y e
 lado o retroceder. Los pesos se ajustaron con **CMA-ES separable** (λ = 18, 40 generaciones), con aptitud = daño que los
 enemigos le hacen a un bot guionado invulnerable en 60 s con oleadas del director. No se usó retropropagación porque no
 hay "maniobra correcta" que sirva de etiqueta: solo el resultado de la partida. Semillas de entrenamiento nuevas en cada
-generación, validación (5001–5012) para escoger la generación y prueba una sola vez (10001–10100) en tres niveles de
-entrenamiento, uno no visto y un jugador no visto. Detalle en [`docs/RED_NEURONAL.md`](docs/RED_NEURONAL.md); tablas
-en [`resultados/bench-red.md`](resultados/bench-red.md).
+generación, validación para escoger la generación y prueba una sola vez en tres niveles de entrenamiento, uno no visto y
+un jugador no visto. Hubo **dos corridas**: la versión 1 con 12 episodios por candidato (prueba con 10001–10100) y la
+versión 2, con el protocolo fijado antes de correrla, con 36 episodios por candidato y semillas de prueba nuevas
+(20001–20100). El juego usa los pesos de la versión 2. Detalle en [`docs/RED_NEURONAL.md`](docs/RED_NEURONAL.md);
+tablas en [`resultados/bench-red.md`](resultados/bench-red.md) y [`resultados/bench-red-v1.md`](resultados/bench-red-v1.md).
 
-**Resultado neutro.** Contra una red sin entrenar, la entrenada hace más daño en los 8 casos (+3.8 a +13.2, todos
-significativos, también en el nivel y el jugador no vistos): aprendió a acercarse. Contra la táctica original y contra
-"siempre acercarse" **empata** en los 8 (ningún IC95 excluye el cero). No descubrió nada mejor que la regla escrita a
-mano.
+**Versión 1: neutro.** Contra una red sin entrenar, la entrenada hace más daño en los 8 casos (+3.8 a +13.2, todos
+significativos): aprendió a acercarse. Contra la táctica original y contra "siempre acercarse" **empata** en los 8. La
+validación brincaba entre 7.7 y 19.6 sin tendencia: aptitud muy ruidosa.
 
-**Por qué y límites.** La aptitud es muy ruidosa: la validación brinca entre 7.7 y 19.6 sin tendencia, así que la
-generación elegida (la 4) es probablemente un pico de ruido. En este escenario acercarse ya es casi óptimo. Un solo
-entrenamiento, 12 episodios por candidato y solo contra bots.
+**Versión 2: mejora pequeña, no concluyente.** Contra la red al azar, mejor en los 8 (significativo en 7). Contra la
+táctica original, mejor en 1 de 8 (+7.2 ± 6.2) y empate en 7; contra "siempre acercarse", mejor en 2 de 8 (+7.2 y +3.8)
+y empate en 6; no pierde en ninguno. Las tres mejoras son en niveles y con el bot del entrenamiento, ninguna en lo no
+visto, y con 16 comparaciones se espera casi una significativa por azar. Ahora rodea el 8 % de las veces.
+
+**Límites.** En este escenario acercarse ya es casi óptimo; la aptitud sigue ruidosa (la media de la distribución se
+porta como "siempre acercarse" en la mitad de las generaciones); un entrenamiento por versión y solo contra bots.
 
 ## 8. M5: narrador con salida estructurada
 
@@ -399,7 +405,7 @@ npm run bench:nav
 npm run bench:boss -- --seeds 40     # varios minutos
 npm run bench:mcts                   # MCTS contra expectimax, unos 15 minutos
 npm run bench:acechador              # acechador estilo Alien, unos 3 minutos
-npm run bench:red                    # red neuronal: entrena 40 generaciones y mide (unos 15 minutos; reescribe los pesos)
+npm run bench:red                    # red neuronal, versión 2: entrena y mide (unos 40 minutos; reescribe los pesos)
 npm run bench:director -- --rebuild  # poco más de un minuto; regenera resultados/ idénticos (verificado el 25-nov)
 npm run bench:director-knobs
 npm run bench:qlearn                 # M4: unos 4 minutos

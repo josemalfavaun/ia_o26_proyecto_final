@@ -26,3 +26,4 @@ No subas caras ni datos personales: el repo es público.
 | 2026-11-28 | josemalfavaun | Modo A* + acechador en el nivel 1: nube de partículas en el minimapa y medidor de amenaza en el panel | evidencia/2026-11-28-acechador-minimapa.png |
 | 2026-11-28 | josemalfavaun | Red neuronal de combate (140 pesos) ajustada con CMA-ES separable, 40 generaciones; prueba con semillas 10001-10100: le gana a una red sin entrenar y empata con la táctica original (resultado neutro) | resultados/bench-red.md |
 | 2026-11-28 | josemalfavaun | Modo A* + red neuronal en el nivel 1: panel con generación de los pesos y maniobras elegidas | evidencia/2026-11-28-panel-red-neuronal.png |
+| 2026-11-28 | josemalfavaun | Segunda corrida de la red neuronal con menos ruido (36 episodios por candidato) y semillas de prueba nuevas 20001-20100: mejora pequeña solo en el escenario de entrenamiento, no concluyente; el juego usa estos pesos | resultados/bench-red.md |
