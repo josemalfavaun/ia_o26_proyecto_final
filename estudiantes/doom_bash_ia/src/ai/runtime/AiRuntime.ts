@@ -16,6 +16,8 @@ import { challengeReward } from '../bandit/reward';
 import type { ExpectimaxBossPolicy } from '../expectimax/policy';
 import type { RaycastBossPolicy } from '../../game/raycast/RaycastBossPolicy';
 import type { RaycastEnemyNavigator } from '../../game/raycast/RaycastEnemyNavigator';
+import type { RaycastEnemy } from '../../game/raycast/RaycastEnemy';
+import type { Waypoint } from '../astar/search';
 
 export type NavigationMode = 'legacy' | 'astar';
 export type BossDirectorMode = 'rule' | 'expectimax' | 'bandit';
@@ -120,6 +122,8 @@ export interface AiRuntime {
   readonly bossMode: BossDirectorMode;
   /** Navegador para pasar a `updateRaycastEnemies`, o `undefined` en modo original. */
   navigator(): RaycastEnemyNavigator | undefined;
+  /** Devuelve la ruta A* actual de un enemigo para mostrarla en el minimapa. */
+  enemyRoute(enemy: RaycastEnemy): readonly Waypoint[];
   /** Política para pasar a `tickRaycastBossVolleys`, o `undefined` en modo original. */
   bossPolicy(): RaycastBossPolicy | undefined;
   cycleNavigation(): NavigationMode;
@@ -211,6 +215,10 @@ export function createAiRuntime(options: AiRuntimeOptions = {}): AiRuntime {
       if (navigationMode !== 'astar') return undefined;
       navigator ??= createAStarNavigator();
       return navigator;
+    },
+    enemyRoute(enemy) {
+        if (navigationMode !== 'astar' || !navigator) return [];
+        return navigator.routeOf(enemy);
     },
     bossPolicy: () => currentPolicy(),
     cycleNavigation() {

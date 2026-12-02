@@ -4521,6 +4521,36 @@ export class RaycastScene extends Phaser.Scene {
       this.minimapGraphics.fillRect(offsetX + cell.x * tileSize, offsetY + cell.y * tileSize, tileSize - 1, tileSize - 1);
     });
 
+    // Mostrar la primera ruta A* disponible de un enemigo vivo.
+    for (const enemy of this.enemies) {
+      if (!enemy.alive) continue;
+
+      const route = this.aiRuntime?.enemyRoute(enemy) ?? [];
+      if (route.length === 0) continue;
+
+      this.minimapGraphics.lineStyle(2, 0x00ffff, 1);
+      this.minimapGraphics.beginPath();
+
+      // La línea comienza en la posición actual del enemigo.
+      this.minimapGraphics.moveTo(
+        offsetX + enemy.x * tileSize,
+        offsetY + enemy.y * tileSize
+      );
+
+      // Después pasa por cada punto de la ruta calculada.
+      for (const point of route) {
+        this.minimapGraphics.lineTo(
+          offsetX + point.x * tileSize,
+          offsetY + point.y * tileSize
+        );
+      }
+
+      this.minimapGraphics.strokePath();
+
+      // Solo dibujamos una ruta para mantener el mapa claro.
+      break;
+    }
+
     for (let mi = 0; mi < model.markers.length; mi += 1) {
       const marker = model.markers[mi];
       if (!marker.active || marker.kind === 'player') continue;
