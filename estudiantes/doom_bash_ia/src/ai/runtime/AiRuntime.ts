@@ -261,6 +261,7 @@ export function createAiRuntime(options: AiRuntimeOptions = {}): AiRuntime {
       lines.push(`Navegación: ${NAVIGATION_LABELS[navigationMode]}`);
       if (navigationMode === 'astar' && navigator) {
         lines.push(`  planes ${navigator.stats.plans} · nodos ${navigator.stats.expanded}`);
+        lines.push('  minimapa: línea azul = ruta A*');
       }
       lines.push(`Jefe: ${BOSS_DIRECTOR_LABELS[bossMode]}`);
       if (bossMode === 'bandit') {
