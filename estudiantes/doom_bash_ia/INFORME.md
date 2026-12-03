@@ -33,7 +33,7 @@ meta. El bandido le gana a la regla original y al azar, pero no a un brazo fijo 
 | M3 Director adaptativo con Thompson sampling | Hecho, medido, conectado al juego |
 | Panel de IA en el juego y demo en línea | Hecho |
 | Coordinación de enemigos con anillo de aproximación y húngaro (plan de M1) | **No se hizo.** Se probó un flanqueo por penalización de rutas y no mostró efecto |
-| Dibujar las rutas de A\* en el juego (plan de la demo) | **No se hizo** |
+| Visualización de ruta A* en el minimapa | **Hecho.** Muestra la primera ruta disponible de un enemigo vivo cuando A* está activo. |
 | MCTS con UCT para el jefe (plan de M2) | **No se hizo**; solo expectimax |
 | M4 Bot que aprende con Q-learning | **No se hizo.** Los bots son guionados, no aprenden |
 | M5 Narrador con estado estructurado | **No se hizo.** El narrador sigue como en el juego base |
