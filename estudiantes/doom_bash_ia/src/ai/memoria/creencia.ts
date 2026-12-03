@@ -81,3 +81,73 @@ export function avanzarCreencia(
 
   return siguiente;
 }
+
+/**
+ * Busca la casilla libre con mayor probabilidad.
+ *
+ * Devuelve null si ninguna casilla libre tiene
+ * una probabilidad mayor que cero.
+ *
+ * En caso de empate, conserva la primera casilla
+ * encontrada al recorrer el mapa por filas.
+ */
+export function casillaMasProbable(
+  mapa: Cuadricula,
+  creencia: Creencia
+): { x: number; y: number; probabilidad: number } | null {
+  let mejor: { x: number; y: number; probabilidad: number } | null = null;
+
+  for (let y = 0; y < mapa.length; y += 1) {
+    for (let x = 0; x < mapa[y].length; x += 1) {
+      if (mapa[y][x] !== 0) continue;
+
+      const probabilidad = creencia[y][x];
+
+      if (probabilidad > 0 && (mejor === null || probabilidad > mejor.probabilidad)) {
+        mejor = { x, y, probabilidad };
+      }
+    }
+  }
+
+  return mejor;
+}
+
+/**
+ * Actualiza la creencia cuando se revisa una casilla
+ * y se confirma que el jugador no está allí.
+ *
+ * Devuelve null si no queda probabilidad en otras casillas:
+ * en ese caso, la observación contradice la creencia actual.
+ */
+export function descartarCasilla(
+  creencia: Creencia,
+  x: number,
+  y: number
+): Creencia | null {
+  const existeCasilla =
+    Number.isInteger(x) &&
+    Number.isInteger(y) &&
+    y >= 0 &&
+    y < creencia.length &&
+    x >= 0 &&
+    x < creencia[y].length;
+
+  if (!existeCasilla) {
+    throw new Error('La casilla está fuera de la creencia.');
+  }
+
+  const actualizada = creencia.map((fila) => [...fila]);
+  actualizada[y][x] = 0;
+
+  const total = actualizada.reduce(
+    (sumaFilas, fila) =>
+      sumaFilas + fila.reduce((suma, valor) => suma + valor, 0),
+    0
+  );
+
+  if (total <= 0) return null;
+
+  return actualizada.map((fila) =>
+    fila.map((probabilidad) => probabilidad / total)
+  );
+}

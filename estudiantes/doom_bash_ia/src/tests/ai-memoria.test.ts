@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   avanzarCreencia,
-  crearCreenciaInicial
+  casillaMasProbable,
+  crearCreenciaInicial,
+  descartarCasilla
 } from '../ai/memoria/creencia';
 
 describe('memoria probabilística del jugador', () => {
@@ -60,4 +62,67 @@ describe('memoria probabilística del jugador', () => {
   it('rechaza una posición inicial sobre una pared', () => {
     expect(() => crearCreenciaInicial(mapa, 0, 0)).toThrow();
   });
+    it('encuentra la casilla libre con mayor probabilidad', () => {
+    const creencia = [
+      [0, 0, 0, 0, 0],
+      [0, 0.2, 0.5, 0.3, 0],
+      [0, 0, 0, 0, 0]
+    ];
+
+    expect(casillaMasProbable(mapa, creencia)).toEqual({
+      x: 2,
+      y: 1,
+      probabilidad: 0.5
+    });
+  });
+
+  it('devuelve null si no hay probabilidad en casillas libres', () => {
+    const creencia = mapa.map((fila) => fila.map(() => 0));
+
+    expect(casillaMasProbable(mapa, creencia)).toBeNull();
+  });
+
+  it('calcula la creencia después de dos pasos desde el centro', () => {
+  const inicial = crearCreenciaInicial(mapa, 2, 1);
+
+  const paso1 = avanzarCreencia(mapa, inicial);
+  const paso2 = avanzarCreencia(mapa, paso1);
+
+  expect(paso2[1][1]).toBeCloseTo(5 / 18);
+  expect(paso2[1][2]).toBeCloseTo(4 / 9);
+  expect(paso2[1][3]).toBeCloseTo(5 / 18);
+
+  expect(casillaMasProbable(mapa, paso2)).toEqual({
+    x: 2,
+    y: 1,
+    probabilidad: expect.closeTo(4 / 9)
+  });
+  });
+
+  it('descarta una casilla revisada y normaliza las demás', () => {
+  const inicial = crearCreenciaInicial(mapa, 2, 1);
+  const paso1 = avanzarCreencia(mapa, inicial);
+  const paso2 = avanzarCreencia(mapa, paso1);
+
+  const actualizada = descartarCasilla(paso2, 2, 1);
+
+  expect(actualizada).not.toBeNull();
+
+  if (actualizada === null) {
+    throw new Error('Se esperaba una creencia válida.');
+  }
+
+  expect(actualizada[1][1]).toBeCloseTo(0.5);
+  expect(actualizada[1][2]).toBe(0);
+  expect(actualizada[1][3]).toBeCloseTo(0.5);
+
+  // La función no debe modificar la creencia original.
+  expect(paso2[1][2]).toBeCloseTo(4 / 9);
+    });
+
+it('devuelve null si se descarta la única casilla posible', () => {
+  const inicial = crearCreenciaInicial(mapa, 2, 1);
+
+  expect(descartarCasilla(inicial, 2, 1)).toBeNull();
+});
 });
