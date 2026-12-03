@@ -125,4 +125,26 @@ it('devuelve null si se descarta la única casilla posible', () => {
 
   expect(descartarCasilla(inicial, 2, 1)).toBeNull();
 });
+
+it('no deja pasar probabilidad a paredes ni puertas cerradas', () => {
+  // 0 = libre; 1, 2 y 3 = paredes; 4 = puerta cerrada.
+  const mapaConObstaculos = [
+    [1, 2, 3],
+    [4, 0, 0],
+    [1, 1, 1]
+  ];
+
+  const inicial = crearCreenciaInicial(mapaConObstaculos, 1, 1);
+  const siguiente = avanzarCreencia(mapaConObstaculos, inicial);
+
+  // Solo puede quedarse o moverse a la derecha.
+  expect(siguiente[1][1]).toBeCloseTo(0.5);
+  expect(siguiente[1][2]).toBeCloseTo(0.5);
+
+  // No debe pasar probabilidad a la puerta ni a la pared.
+  expect(siguiente[1][0]).toBe(0);
+  expect(siguiente[0][1]).toBe(0);
+});
+
+
 });

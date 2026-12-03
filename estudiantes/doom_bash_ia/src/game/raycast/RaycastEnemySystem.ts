@@ -1,3 +1,4 @@
+import type { MemoriaEnemigos } from '../../ai/memoria/memoriaEnemigos';
 import { getEnemyConfig } from '../entities/enemyConfig';
 import { getDirection } from '../systems/EnemyBehaviorSystem';
 import type { MovementVector } from '../systems/MovementSystem';
@@ -64,6 +65,8 @@ export interface RaycastEnemyRuntimeModifiers {
   projectileSpeedMultiplier?: number;
   /** Opcional: navegación por rutas. Sin él, los enemigos se mueven con la regla original. */
   navigator?: RaycastEnemyNavigator;
+  /** Memoria probabilística opcional para los enemigos. */
+  memoria?: MemoriaEnemigos;
 }
 
 export function computeRaycastEnemyPlayerAwareness(
@@ -130,7 +133,27 @@ export function updateRaycastEnemies(
       return;
     }
 
-    const { aware } = computeRaycastEnemyPlayerAwareness(hasSight, distance, config.detectionRange);
+    const { sees, aware } = computeRaycastEnemyPlayerAwareness(hasSight, distance, config.detectionRange);
+    // Si el enemigo ve al jugador, registra su casilla.
+    if (modifiers.memoria) {
+      if (sees) {
+        // Ver al jugador cuenta como una observación exacta.
+        const x = Math.floor(player.x);
+        const y = Math.floor(player.y);
+
+        if (map.grid[y]?.[x] === 0) {
+          modifiers.memoria.observar(enemy.id, map.grid, x, y);
+        }
+      }
+
+      if (aware) {
+        // Mientras lo ve o lo escucha, no avanza el reloj.
+        modifiers.memoria.pausarAvance(enemy.id);
+      } else {
+        // Si ya no lo detecta, empieza o continúa la espera.
+        modifiers.memoria.avanzarConTiempo(enemy.id, map.grid, time);
+      }
+    }
     if (enemy.kind === 'FLASHER' && aware && hasSight && distance <= 3.1) {
       const nextFlashAt = enemy.flashCooldownUntil ?? 0;
       if (time >= nextFlashAt) {
@@ -147,10 +170,13 @@ export function updateRaycastEnemies(
 
     if (decision.action !== 'IDLE') {
       markRaycastPlayerSeen(enemy, player, time);
-    } else if (isRaycastMemoryActive(enemy, time) || time < enemy.alertUntilTime) {
-      enemy.lastKnownPlayerX = player.x;
-      enemy.lastKnownPlayerY = player.y;
-    }
+      } else if (
+        (!modifiers.memoria || aware) &&
+        (isRaycastMemoryActive(enemy, time) || time < enemy.alertUntilTime)
+      ) {
+        enemy.lastKnownPlayerX = player.x;
+        enemy.lastKnownPlayerY = player.y;
+      }
 
     if (enemy.wasCombatActiveLastTick && decision.action === 'IDLE') {
       enemy.alertUntilTime = time + RAYCAST_ALERT_AFTER_LOSS_MS;
@@ -161,11 +187,48 @@ export function updateRaycastEnemies(
       enemy.attackWindupStartedAt = 0;
       enemy.attackWindupUntil = 0;
 
+      // Si perdió al jugador, usa la casilla más probable
+      // de su memoria como destino de búsqueda.
+      if (!aware && modifiers.memoria) {
+        const objetivo = modifiers.memoria.objetivo(enemy.id, map.grid);
+
+        if (objetivo) {
+          enemy.lastKnownPlayerX = objetivo.x + 0.5;
+          enemy.lastKnownPlayerY = objetivo.y + 0.5;
+        }
+      }
       if (time < enemy.alertUntilTime || isRaycastMemoryActive(enemy, time)) {
         const distLK = Math.hypot(enemy.lastKnownPlayerX - enemy.x, enemy.lastKnownPlayerY - enemy.y);
         if (distLK < RAYCAST_ALERT_ARRIVE_EPSILON) {
-          enemy.alertUntilTime = 0;
-          enemy.lastSeenPlayerAt = 0;
+          const objetivo = !aware
+            ? modifiers.memoria?.objetivo(enemy.id, map.grid)
+            : null;
+
+          if (objetivo && modifiers.memoria) {
+            // La casilla se revisó sin detectar al jugador.
+            const quedanOpciones = modifiers.memoria.revisar(
+              enemy.id,
+              objetivo.x,
+              objetivo.y
+            );
+
+            const siguiente = quedanOpciones
+              ? modifiers.memoria.objetivo(enemy.id, map.grid)
+              : null;
+
+            if (siguiente) {
+              // En la siguiente actualización buscará esta casilla.
+              enemy.lastKnownPlayerX = siguiente.x + 0.5;
+              enemy.lastKnownPlayerY = siguiente.y + 0.5;
+            } else {
+              enemy.alertUntilTime = 0;
+              enemy.lastSeenPlayerAt = 0;
+            }
+          } else {
+            // Conserva la finalización original si no hay objetivo.
+            enemy.alertUntilTime = 0;
+            enemy.lastSeenPlayerAt = 0;
+          }
         } else {
           const alertSpeed = (config.speed / GRID_SCALE) * 0.5;
           const plannedSteer = modifiers.navigator?.steer(
