@@ -193,12 +193,12 @@ el jefe cae, guarda su creencia en el navegador y empieza otra ventana.
 **Qué se verificó.** Pruebas unitarias del runtime (11) y de todo el proyecto (714 en total). En el demo desplegado se
 comprobó que A\* planifica rutas (8 planes y 74 nodos en los primeros segundos), que el bandido elige un brazo al aparecer
 el jefe (se vio `ritmo-12`, ventana 6/40 s) y que expectimax muestra su decisión en vivo (1.15 ms por decisión).
+En una prueba manual en el navegador, dos encuentros terminaron por derrota. En ambos se registró una recompensa de 0 y, tras recargar la página, las opciones conservaron sus datos.
 
 **Qué no se verificó.**
 
-- Un encuentro completo de 40 s en el navegador con el cierre y el guardado de la creencia: solo está cubierto por
-  pruebas unitarias, no se observó en una partida larga.
-- Ninguna sesión con personas. No hay datos de jugadores reales.
+- El cierre por tiempo de una ventana completa de 40 s en el navegador todavía no se observó en una partida.
+- No se ha realizado una evaluación de jugabilidad con varios participantes. La prueba manual confirma el registro y la persistencia observados, pero no permite evaluar el balance o la diversión.
 - El modo "expectimax" del panel usa una meta fija de 4 puntos por salva, que es el mejor brazo único de la tabla de M3,
   escogido con la tabla a la vista.
 - La política de ritmo ve el daño ya escalado por la dificultad del juego, pero los brazos se calibraron con el daño sin
