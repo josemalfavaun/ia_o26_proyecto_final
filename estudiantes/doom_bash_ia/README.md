@@ -49,6 +49,17 @@ Por omisión todo está apagado y el juego se comporta como el original. Se acti
 También con la URL: `?ia=astar,bandido` (acepta `astar`, `legacy`, `expectimax`, `bandido`, `regla`). Los modos y lo que
 aprende el bandido se guardan en el navegador. Detalles en [`docs/PANEL_IA.md`](docs/PANEL_IA.md).
 
+### Cómo visualizar una ruta A*
+
+1. Inicia una partida y abre el panel de IA con la tecla `I`.
+2. Presiona `U` hasta que el panel muestre «Navegación: A*».
+3. Abre el minimapa. Cuando un enemigo vivo tenga una ruta calculada,
+   aparecerá una línea azul claro desde el enemigo hacia los puntos de su ruta.
+
+La línea muestra la primera ruta disponible de un enemigo vivo. Si A* está
+apagado o ningún enemigo tiene una ruta calculada, no se dibuja ninguna línea.
+La leyenda del panel identifica la línea como «ruta A*».
+
 ## Qué es IA hoy y qué se construyó
 
 | Módulo | Estado | Dónde | Documento |
