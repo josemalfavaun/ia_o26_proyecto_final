@@ -79,7 +79,21 @@ export function avanzarCreencia(
     }
   }
 
-  return siguiente;
+  // Si el mapa cambió y alguna casilla quedó bloqueada,
+  // ajustamos la probabilidad que permanece en casillas libres.
+  const total = siguiente.reduce(
+    (sumaFilas, fila) =>
+      sumaFilas + fila.reduce((suma, valor) => suma + valor, 0),
+    0
+  );
+
+  // No inventamos una distribución si toda la probabilidad
+  // quedó en casillas que ahora están bloqueadas.
+  if (total <= 0) return siguiente;
+
+  return siguiente.map((fila) =>
+    fila.map((probabilidad) => probabilidad / total)
+  );
 }
 
 /**

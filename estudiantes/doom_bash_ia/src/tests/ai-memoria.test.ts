@@ -146,5 +146,62 @@ it('no deja pasar probabilidad a paredes ni puertas cerradas', () => {
   expect(siguiente[0][1]).toBe(0);
 });
 
+it('conserva la probabilidad si una casilla se bloquea', () => {
+  const mapaAbierto = [
+    [1, 1, 1, 1, 1],
+    [1, 0, 0, 0, 1],
+    [1, 1, 1, 1, 1]
+  ];
+
+  // La casilla central se bloquea después de crear la creencia.
+  const mapaBloqueado = [
+    [1, 1, 1, 1, 1],
+    [1, 0, 4, 0, 1],
+    [1, 1, 1, 1, 1]
+  ];
+
+  const inicial = crearCreenciaInicial(mapaAbierto, 2, 1);
+  const antesDelCambio = avanzarCreencia(mapaAbierto, inicial);
+
+  const despuesDelCambio = avanzarCreencia(mapaBloqueado, antesDelCambio);
+
+  const total = despuesDelCambio.reduce(
+    (sumaFilas, fila) =>
+      sumaFilas + fila.reduce((suma, valor) => suma + valor, 0),
+    0
+  );
+
+  expect(despuesDelCambio[1][2]).toBe(0);
+  expect(total).toBeCloseTo(1);
+});
+
+it('no inventa una ubicación si toda la probabilidad queda bloqueada', () => {
+  const mapaAbierto = [
+    [1, 1, 1, 1, 1],
+    [1, 0, 0, 0, 1],
+    [1, 1, 1, 1, 1]
+  ];
+
+  const mapaBloqueado = [
+    [1, 1, 1, 1, 1],
+    [1, 0, 4, 0, 1],
+    [1, 1, 1, 1, 1]
+  ];
+
+  // Toda la probabilidad está en el centro.
+  const inicial = crearCreenciaInicial(mapaAbierto, 2, 1);
+
+  // La casilla central se bloquea antes del siguiente paso.
+  const siguiente = avanzarCreencia(mapaBloqueado, inicial);
+
+  const total = siguiente.reduce(
+    (sumaFilas, fila) =>
+      sumaFilas + fila.reduce((suma, valor) => suma + valor, 0),
+    0
+  );
+
+  expect(total).toBe(0);
+  expect(casillaMasProbable(mapaBloqueado, siguiente)).toBeNull();
+});
 
 });

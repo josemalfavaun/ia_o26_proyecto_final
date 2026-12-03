@@ -352,5 +352,54 @@ const llamada = navegadorPrueba.steer.mock.calls[0];
 expect(llamada[3]).toBe(siguiente!.x + 0.5);
 expect(llamada[4]).toBe(siguiente!.y + 0.5);
 });
+it('termina la búsqueda si ya no queda una casilla probable', () => {
+  const memoria = new MemoriaEnemigos();
 
+  const mapaJuego: RaycastMap = {
+    tileSize: 1,
+    grid: [
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    ]
+  };
+
+  const enemigo = createRaycastEnemy({
+    id: 'enemigo-sin-objetivo',
+    kind: 'GRUNT',
+    x: 1.5,
+    y: 1.5
+  });
+
+  memoria.observar(enemigo.id, mapaJuego.grid, 3, 1);
+
+  enemigo.lastKnownPlayerX = 3.5;
+  enemigo.lastKnownPlayerY = 1.5;
+  enemigo.lastSeenPlayerAt = 1000;
+  enemigo.alertUntilTime = 10000;
+
+  // Se bloquea la única casilla que tenía probabilidad.
+  mapaJuego.grid[1][3] = 4;
+  memoria.avanzar(enemigo.id, mapaJuego.grid);
+
+  expect(memoria.objetivo(enemigo.id, mapaJuego.grid)).toBeNull();
+
+  const jugadorOculto = {
+    x: 10.5,
+    y: 1.5,
+    alive: true
+  };
+
+  updateRaycastEnemies(
+    mapaJuego,
+    [enemigo],
+    jugadorOculto,
+    2000,
+    0,
+    { memoria }
+  );
+
+  expect(enemigo.alertUntilTime).toBe(0);
+  expect(enemigo.lastSeenPlayerAt).toBe(0);
+});
 });

@@ -195,6 +195,10 @@ export function updateRaycastEnemies(
         if (objetivo) {
           enemy.lastKnownPlayerX = objetivo.x + 0.5;
           enemy.lastKnownPlayerY = objetivo.y + 0.5;
+        } else {
+          // Sin una casilla probable, termina la búsqueda actual.
+          enemy.alertUntilTime = 0;
+          enemy.lastSeenPlayerAt = 0;
         }
       }
       if (time < enemy.alertUntilTime || isRaycastMemoryActive(enemy, time)) {
