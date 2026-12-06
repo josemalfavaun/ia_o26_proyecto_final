@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { GAME_WIDTH } from '../dimensions';
 import {
   alarmPulse,
   buildingHeightAt,
@@ -147,6 +148,8 @@ export class VictoryScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setBackgroundColor(0x000000);
+    // La animación está dibujada para 960 de ancho: en un lienzo más ancho (celular) se centra y los lados quedan negros.
+    this.cameras.main.setScroll(-(GAME_WIDTH - W) / 2, 0);
     this.gfx = this.add.graphics().setDepth(0);
 
     const rand = lcg(5);
@@ -330,7 +333,7 @@ export class VictoryScene extends Phaser.Scene {
       const fog = clamp01(z / 15);
       const isFloor = y + PX / 2 > cy;
       const band = Math.floor(z + travel) % 2 === 0;
-      let color = isFloor ? (band ? 0x182226 : 0x10181a) : band ? 0x141c20 : 0x0d1316;
+      const color = isFloor ? (band ? 0x182226 : 0x10181a) : band ? 0x141c20 : 0x0d1316;
       g.fillStyle(lerpColor(color, 0x03060a, fog), 1);
       g.fillRect(x0, y, x1 - x0, PX);
       if (!isFloor && (z + travel) % 2 < 0.5) {

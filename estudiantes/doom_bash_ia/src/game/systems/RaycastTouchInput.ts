@@ -208,6 +208,16 @@ export function detectRaycastTouchPrimaryDevice(): boolean {
 
 const ROTATE_PROMPT_ID = 'touch-rotate-prompt';
 
+/**
+ * Elemento donde debe vivir el aviso: en pantalla completa el navegador solo dibuja el elemento que está en pantalla
+ * completa (y sus hijos), así que un aviso colgado de `body` quedaría escondido detrás del juego.
+ */
+export function resolveRaycastTouchPromptHost(doc: Document): HTMLElement {
+  const fullscreenElement =
+    doc.fullscreenElement ?? (doc as Document & { webkitFullscreenElement?: Element | null }).webkitFullscreenElement ?? null;
+  return (fullscreenElement as HTMLElement | null) ?? doc.body;
+}
+
 /** Aviso a pantalla completa para girar el celular; los estilos están en styles.css. */
 export function setRaycastTouchRotatePromptVisible(visible: boolean): void {
   if (typeof document === 'undefined') return;
@@ -226,8 +236,9 @@ export function setRaycastTouchRotatePromptVisible(visible: boolean): void {
     detail.className = 'touch-rotate-detail';
     detail.textContent = 'DOOM BIN BASH se juega en horizontal.';
     element.append(icon, title, detail);
-    document.body.appendChild(element);
   }
+  const host = resolveRaycastTouchPromptHost(document);
+  if (element.parentElement !== host) host.appendChild(element);
   element.style.display = visible ? 'flex' : 'none';
 }
 

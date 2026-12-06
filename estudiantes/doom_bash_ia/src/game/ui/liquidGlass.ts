@@ -1,10 +1,13 @@
 /**
  * Utilidades compartidas por las pantallas HTML que se dibujan sobre el lienzo de Phaser (tutorial y fin de partida,
- * ambas en terminal): escape de texto, formato de tiempo y el tamaño fijo del lienzo de 960 x 540.
+ * ambas en terminal): escape de texto, formato de tiempo y el tamaño del lienzo (960 x 540 en escritorio).
  * (El nombre del archivo viene de la primera versión de estas pantallas, en vidrio líquido, que ya no existe.)
  */
 
-export const GLASS_WIDTH = 960;
+import { GAME_WIDTH } from '../dimensions';
+
+/** Mismo ancho que el lienzo del juego (960 en escritorio; más ancho en celulares largos). */
+export const GLASS_WIDTH = GAME_WIDTH;
 export const GLASS_HEIGHT = 540;
 
 export function escapeHtml(value: string): string {

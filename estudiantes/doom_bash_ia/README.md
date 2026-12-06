@@ -12,11 +12,13 @@ expectimax y un director de dificultad que aprende con Thompson sampling cuánto
 
 <img src="docs/img/qr-demo.png" alt="Código QR de la demo en línea" width="220">
 
-En el celular se juega en horizontal (si lo tienes en vertical, la pantalla pide girarlo). Joystick izquierdo para
+En el celular se juega en horizontal (si lo tienes en vertical, la pantalla pide girarlo) y el juego se ensancha para
+llenar la pantalla, sin marcos negros a los lados. Joystick izquierdo para
 moverte, arrastrar con el dedo en la parte derecha para mirar, `DISPARAR` (si lo mantienes presionado sigue
 disparando al ritmo del arma), `RECARGAR`, `1` `2` `3` y `◀` `▶` para cambiar de arma, `MINIMAPA` y `PAUSA`. En los
 menús, `A` confirma y `B` regresa. Los botones solo salen en celulares y tabletas; en una computadora con mouse no
-aparecen. En Android pide pantalla completa con el primer toque; en iPhone puedes usar «Agregar a pantalla de inicio».
+aparecen. En Android pide pantalla completa con el primer toque; en iPhone el navegador no lo permite, y para quitar
+las barras de Safari hay que usar «Agregar a pantalla de inicio» (con las barras visibles queda algo de margen).
 El panel de IA y los atajos de jefes son del teclado: en el celular se juega la demo con A* y el bandido ya activos.
 
 El análisis completo, con cifras, resultados negativos y límites, está en [`INFORME.md`](INFORME.md).

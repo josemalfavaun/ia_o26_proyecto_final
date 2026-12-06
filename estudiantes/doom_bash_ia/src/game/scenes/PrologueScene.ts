@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { GAME_HEIGHT, GAME_WIDTH } from '../dimensions';
 import { getRaycastDifficultyPreset, RAYCAST_DIFFICULTY_REGISTRY_KEY, type RaycastDifficultyId } from '../raycast/RaycastDifficulty';
 import { getPrologueCopy } from '../raycast/RaycastPresentation';
 import {
@@ -59,7 +60,7 @@ export class PrologueScene extends Phaser.Scene {
   private gamepadInput!: RaycastGamepadInput;
   private touchInput!: RaycastTouchInput;
   private inputListenersRegistered = false;
-  private retroStars = buildRetroStars(960, 540);
+  private retroStars = buildRetroStars(GAME_WIDTH, GAME_HEIGHT);
   private starGraphics: Phaser.GameObjects.Graphics | null = null;
   private scanBand: Phaser.GameObjects.Rectangle | null = null;
 
