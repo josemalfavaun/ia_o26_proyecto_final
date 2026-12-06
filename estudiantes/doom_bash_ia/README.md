@@ -6,7 +6,7 @@ artificial medida con un simulador: enemigos que planean rutas con A*, un jefe q
 expectimax y un director de dificultad que aprende con Thompson sampling cuánto reto dar.
 
 **Demo en línea:** <https://doom-bash-ia-mu.vercel.app/?ia=astar,bandido>
-(pulsa `A`, luego `Enter`; con `I` abres el panel de IA, con `4`, `5` o `6` saltas a un jefe).
+(pulsa `A` y luego `Enter` dos veces; con `I` abres el panel de IA y con `7`, `8` o `9` saltas a cada jefe).
 
 El análisis completo, con cifras, resultados negativos y límites, está en [`INFORME.md`](INFORME.md).
 El plan original y qué unidad del curso usa cada módulo está en [`docs/PLAN_IA.md`](docs/PLAN_IA.md).
