@@ -41,7 +41,7 @@ const CONTROLS_HELP: Record<RaycastActiveInputKind, readonly string[]> = {
     '1–3 · armas',
     'MAPA · minimapa',
     'PAUSA · menú',
-    'Horizontal recomendado en iPad'
+    'Gira el celular a horizontal'
   ]
 };
 

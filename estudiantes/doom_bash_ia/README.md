@@ -8,6 +8,17 @@ expectimax y un director de dificultad que aprende con Thompson sampling cuánto
 **Demo en línea:** <https://doom-bash-ia-mu.vercel.app/?ia=astar,bandido>
 (pulsa `A` y luego `Enter` dos veces; con `I` abres el panel de IA y con `7`, `8` o `9` saltas a cada jefe).
 
+**Jugar en el celular:** escanea este código con la cámara; abre la misma demo y los controles táctiles aparecen solos.
+
+<img src="docs/img/qr-demo.png" alt="Código QR de la demo en línea" width="220">
+
+En el celular se juega en horizontal (si lo tienes en vertical, la pantalla pide girarlo). Joystick izquierdo para
+moverte, arrastrar con el dedo en la parte derecha para mirar, `DISPARAR` (si lo mantienes presionado sigue
+disparando al ritmo del arma), `RECARGAR`, `1` `2` `3` y `◀` `▶` para cambiar de arma, `MINIMAPA` y `PAUSA`. En los
+menús, `A` confirma y `B` regresa. Los botones solo salen en celulares y tabletas; en una computadora con mouse no
+aparecen. En Android pide pantalla completa con el primer toque; en iPhone puedes usar «Agregar a pantalla de inicio».
+El panel de IA y los atajos de jefes son del teclado: en el celular se juega la demo con A* y el bandido ya activos.
+
 El análisis completo, con cifras, resultados negativos y límites, está en [`INFORME.md`](INFORME.md).
 El plan original y qué unidad del curso usa cada módulo está en [`docs/PLAN_IA.md`](docs/PLAN_IA.md).
 

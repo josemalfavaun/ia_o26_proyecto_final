@@ -170,6 +170,69 @@ export function isRaycastTouchPortrait(width: number, height: number): boolean {
   return height > width;
 }
 
+/** Tamaño mínimo, en píxeles CSS reales de la pantalla, que debe tener un botón para que un pulgar le atine. */
+export const TOUCH_MIN_PHYSICAL_BUTTON_PX = 46;
+
+export interface RaycastTouchLayoutOptions {
+  /** Píxeles CSS por unidad lógica del juego (el lienzo se escala con FIT). 1 = sin escala. */
+  pixelRatio?: number;
+  /** Orientación real de la ventana. Si no se da, se deduce del ancho y alto lógicos. */
+  portrait?: boolean;
+}
+
+/**
+ * Celular o tableta: el puntero principal es táctil. Una laptop con pantalla táctil y mouse
+ * (hover disponible, puntero fino) no cuenta, para no taparle el juego con botones.
+ */
+export function isRaycastTouchPrimaryDevice(input: {
+  maxTouchPoints: number;
+  coarsePointer: boolean;
+  hoverCapable: boolean;
+}): boolean {
+  if (input.coarsePointer) return true;
+  return input.maxTouchPoints > 0 && !input.hoverCapable;
+}
+
+function matchesMedia(query: string): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+}
+
+export function detectRaycastTouchPrimaryDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return isRaycastTouchPrimaryDevice({
+    maxTouchPoints: navigator.maxTouchPoints ?? 0,
+    coarsePointer: matchesMedia('(pointer: coarse)'),
+    hoverCapable: matchesMedia('(hover: hover)')
+  });
+}
+
+const ROTATE_PROMPT_ID = 'touch-rotate-prompt';
+
+/** Aviso a pantalla completa para girar el celular; los estilos están en styles.css. */
+export function setRaycastTouchRotatePromptVisible(visible: boolean): void {
+  if (typeof document === 'undefined') return;
+  let element = document.getElementById(ROTATE_PROMPT_ID);
+  if (!element) {
+    if (!visible) return;
+    element = document.createElement('div');
+    element.id = ROTATE_PROMPT_ID;
+    element.setAttribute('role', 'alert');
+    const icon = document.createElement('div');
+    icon.className = 'touch-rotate-icon';
+    const title = document.createElement('p');
+    title.className = 'touch-rotate-title';
+    title.textContent = 'Gira tu celular';
+    const detail = document.createElement('p');
+    detail.className = 'touch-rotate-detail';
+    detail.textContent = 'DOOM BIN BASH se juega en horizontal.';
+    element.append(icon, title, detail);
+    document.body.appendChild(element);
+  }
+  element.style.display = visible ? 'flex' : 'none';
+}
+
+let immersiveModeAttempted = false;
+
 export function shouldShowRaycastTouchControls(input: {
   enabled: boolean;
   maxTouchPoints: number;
@@ -179,9 +242,21 @@ export function shouldShowRaycastTouchControls(input: {
   return input.enabled && input.maxTouchPoints > 0 && input.width > 0 && input.height > 0;
 }
 
-export function buildRaycastTouchLayout(width: number, height: number, buttonScale = TOUCH_DEFAULT_BUTTON_SCALE): RaycastTouchLayout {
+export function buildRaycastTouchLayout(
+  width: number,
+  height: number,
+  buttonScale = TOUCH_DEFAULT_BUTTON_SCALE,
+  options: RaycastTouchLayoutOptions = {}
+): RaycastTouchLayout {
   const scale = clamp(Number.isFinite(buttonScale) ? buttonScale : TOUCH_DEFAULT_BUTTON_SCALE, 0.75, 1.45);
-  const buttonSize = clamp(Math.round(Math.min(width, height) * 0.105 * scale), 42, 86);
+  const pixelRatio =
+    typeof options.pixelRatio === 'number' && Number.isFinite(options.pixelRatio) && options.pixelRatio > 0
+      ? options.pixelRatio
+      : 1;
+  // Si el lienzo se ve más chico que su tamaño lógico (celular), el botón crece para seguir midiendo lo mismo en la pantalla real.
+  const physicalFloor = pixelRatio < 1 ? Math.round(TOUCH_MIN_PHYSICAL_BUTTON_PX / pixelRatio) : 0;
+  const minButtonSize = clamp(Math.max(42, physicalFloor), 42, 86);
+  const buttonSize = clamp(Math.round(Math.min(width, height) * 0.105 * scale), minButtonSize, 86);
   const joystickRadius = clamp(Math.round(buttonSize * 1.24), 50, 122);
   const leftPad = Math.round(Math.max(16, width * 0.03));
   const rightPad = Math.round(Math.max(16, width * 0.03));
@@ -205,7 +280,7 @@ export function buildRaycastTouchLayout(width: number, height: number, buttonSca
     bottomPad,
     leftPad,
     rightPad,
-    portraitPrompt: isRaycastTouchPortrait(width, height)
+    portraitPrompt: options.portrait ?? isRaycastTouchPortrait(width, height)
   };
 }
 
@@ -214,11 +289,12 @@ export function buildRaycastTouchButtonSpecs(layout: RaycastTouchLayout, mode: R
   const clusterY = layout.height - layout.bottomPad - s * 0.5;
   const topY = clusterY - s * 1.15;
   const actionX = layout.width - layout.rightPad - s * 0.5;
-  const secondX = actionX - s * 1.18;
+  const secondX = actionX - s * 1.24;
   const thirdX = secondX - s * 1.18;
   const fourthX = thirdX - s * 1.18;
-  const dPadX = layout.leftPad + s * 0.5;
-  const dPadY = clusterY;
+  // D-pad del menú entero dentro de la pantalla (◀ y ↓ no se salen del borde).
+  const dPadX = layout.leftPad + s * 1.4;
+  const dPadY = clusterY - s * 0.96;
 
   if (mode === 'gameplay') {
     return [
@@ -229,8 +305,8 @@ export function buildRaycastTouchButtonSpecs(layout: RaycastTouchLayout, mode: R
       { action: 'weapon3', label: '3', x: actionX, y: topY, width: s * 0.8, height: s * 0.8 },
       { action: 'weapon2', label: '2', x: secondX, y: topY, width: s * 0.8, height: s * 0.8 },
       { action: 'weapon1', label: '1', x: thirdX, y: topY, width: s * 0.8, height: s * 0.8 },
-      { action: 'previousWeapon', label: '◀', x: dPadX - s * 1.02, y: dPadY, width: s * 0.72, height: s * 0.72 },
-      { action: 'nextWeapon', label: '▶', x: dPadX + s * 1.02, y: dPadY, width: s * 0.72, height: s * 0.72 }
+      { action: 'nextWeapon', label: '▶', x: fourthX, y: topY, width: s * 0.8, height: s * 0.8 },
+      { action: 'previousWeapon', label: '◀', x: fourthX - s * 1.0, y: topY, width: s * 0.8, height: s * 0.8 }
     ];
   }
 
@@ -299,6 +375,7 @@ export class RaycastTouchInput {
   private readonly getNow: () => number;
   private readonly getViewport: () => { width: number; height: number };
   private readonly hasTouchCapability: () => boolean;
+  private readonly useWindowMetrics: boolean;
   private mode: RaycastTouchMode;
   private connected = false;
   private active = false;
@@ -322,6 +399,7 @@ export class RaycastTouchInput {
   private smoothedLookX = 0;
   private audioUnlocked = false;
   private lastViewport = { width: 0, height: 0 };
+  private layoutKey: string | null = null;
   private wasTouchVisible = false;
   private wasPortraitPrompt = false;
   private lastDomContactSignature: string | null = null;
@@ -397,14 +475,15 @@ export class RaycastTouchInput {
       }));
     this.getNow = options.getNow ?? (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
     this.getViewport = options.getViewport ?? (() => ({ width: scene.scale.width, height: scene.scale.height }));
-    this.hasTouchCapability =
-      options.hasTouchCapability ??
-      (() =>
-        typeof navigator !== 'undefined' &&
-        (navigator.maxTouchPoints > 0 ||
-          (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches)));
+    this.hasTouchCapability = options.hasTouchCapability ?? detectRaycastTouchPrimaryDevice;
+    this.useWindowMetrics = !options.getViewport;
     this.mode = options.mode ?? 'gameplay';
-    this.layout = buildRaycastTouchLayout(this.getViewport().width, this.getViewport().height, this.getSettings().buttonScale);
+    this.layout = buildRaycastTouchLayout(
+      this.getViewport().width,
+      this.getViewport().height,
+      this.getSettings().buttonScale,
+      this.computeLayoutOptions()
+    );
   }
 
   create(): void {
@@ -437,6 +516,7 @@ export class RaycastTouchInput {
     }
     this.resetActiveContactState();
     this.clearOverlay();
+    setRaycastTouchRotatePromptVisible(false);
   }
 
   setMode(mode: RaycastTouchMode): void {
@@ -468,22 +548,38 @@ export class RaycastTouchInput {
     const viewport = this.getViewport();
     const settings = this.getSettings();
     const touchVisible = this.shouldDisplayTouchControls(settings, viewport.width, viewport.height);
+    let needsRebuild = false;
+    if (touchVisible) {
+      const layoutOptions = this.computeLayoutOptions();
+      const key = [
+        layoutOptions.portrait ? 'v' : 'h',
+        Math.round((layoutOptions.pixelRatio ?? 1) * 50),
+        settings.buttonScale
+      ].join('|');
+      const viewportChanged = viewport.width !== this.lastViewport.width || viewport.height !== this.lastViewport.height;
+      const optionsChanged = this.layoutKey !== null && key !== this.layoutKey;
+      this.layoutKey = key;
+      if (viewportChanged || optionsChanged) {
+        this.lastViewport = viewport;
+        this.layout = buildRaycastTouchLayout(viewport.width, viewport.height, settings.buttonScale, layoutOptions);
+        needsRebuild = true;
+      }
+    } else {
+      this.layoutKey = null;
+      this.lastViewport = { width: 0, height: 0 };
+    }
     if (touchVisible !== this.wasTouchVisible) {
       this.pushStatusMessage(touchVisible ? 'CONTROL TÁCTIL DETECTADO' : 'CONTROL TÁCTIL DESACTIVADO', 1400);
       this.wasTouchVisible = touchVisible;
     }
     if (touchVisible && this.layout.portraitPrompt !== this.wasPortraitPrompt) {
-      if (this.layout.portraitPrompt) this.pushStatusMessage('GIRA TU iPAD PARA JUGAR EN HORIZONTAL', 1800);
+      if (this.layout.portraitPrompt) this.pushStatusMessage('GIRA TU CELULAR PARA JUGAR EN HORIZONTAL', 1800);
       this.wasPortraitPrompt = this.layout.portraitPrompt;
     }
     this.connected = touchVisible;
     this.active = touchVisible && this.layout.portraitPrompt === false;
-
-    if (viewport.width !== this.lastViewport.width || viewport.height !== this.lastViewport.height) {
-      this.lastViewport = viewport;
-      this.layout = buildRaycastTouchLayout(viewport.width, viewport.height, settings.buttonScale);
-      this.rebuildOverlay();
-    }
+    if (needsRebuild) this.rebuildOverlay();
+    setRaycastTouchRotatePromptVisible(touchVisible && this.layout.portraitPrompt);
 
     if (!touchVisible) {
       this.currentMove = { x: 0, y: 0 };
@@ -532,6 +628,16 @@ export class RaycastTouchInput {
     return this.connected;
   }
 
+  /** Celular en vertical: los controles no funcionan y el aviso de girar tapa la pantalla. */
+  isPortraitBlocked(): boolean {
+    return this.connected && this.layout.portraitPrompt;
+  }
+
+  /** El botón sigue presionado (para disparar manteniendo el dedo). */
+  isHeld(action: RaycastTouchAction): boolean {
+    return this.heldActions.has(action);
+  }
+
   isActive(): boolean {
     return this.active;
   }
@@ -578,6 +684,41 @@ export class RaycastTouchInput {
     return x >= this.layout.width * 0.22;
   }
 
+  private computeLayoutOptions(): RaycastTouchLayoutOptions {
+    if (!this.useWindowMetrics) return {};
+    const options: RaycastTouchLayoutOptions = {};
+    if (typeof window !== 'undefined' && window.innerWidth > 0 && window.innerHeight > 0) {
+      options.portrait = isRaycastTouchPortrait(window.innerWidth, window.innerHeight);
+    }
+    const canvas = this.canvasElement ?? this.getCanvasElement();
+    const logicalWidth = this.getViewport().width;
+    if (canvas && logicalWidth > 0) {
+      const cssWidth = canvas.getBoundingClientRect().width;
+      if (cssWidth > 0) options.pixelRatio = cssWidth / logicalWidth;
+    }
+    return options;
+  }
+
+  /** Una sola vez por visita: pantalla completa y horizontal donde el navegador lo permite (Android). */
+  private requestImmersiveMode(): void {
+    if (immersiveModeAttempted || !this.active) return;
+    immersiveModeAttempted = true;
+    try {
+      const scale = this.scene.scale;
+      if (scale?.fullscreen?.available && !scale.isFullscreen) scale.startFullscreen();
+    } catch {
+      // El navegador puede negar pantalla completa; el juego sigue igual.
+    }
+    try {
+      const orientation = (typeof screen !== 'undefined' ? screen.orientation : undefined) as
+        | (ScreenOrientation & { lock?: (orientation: string) => Promise<void> })
+        | undefined;
+      void orientation?.lock?.('landscape')?.catch(() => undefined);
+    } catch {
+      // Solo se puede bloquear la orientación en pantalla completa.
+    }
+  }
+
   private countPointers(kind: TouchPointerKind): number {
     return Array.from(this.activePointers.values()).filter((pointer) => pointer.kind === kind).length;
   }
@@ -599,7 +740,7 @@ export class RaycastTouchInput {
     if (!this.shouldDisplayTouchControls(settings, width, height)) return;
 
     const title = this.scene.add
-      .text(width * 0.5, 14, this.layout.portraitPrompt ? 'GIRA TU iPAD PARA JUGAR EN HORIZONTAL' : 'TOCA PARA ACTIVAR AUDIO', {
+      .text(width * 0.5, 14, this.layout.portraitPrompt ? 'GIRA TU CELULAR PARA JUGAR EN HORIZONTAL' : 'TOCA PARA ACTIVAR AUDIO', {
         fontFamily: 'monospace',
         fontSize: '12px',
         fontStyle: '700',
@@ -724,7 +865,7 @@ export class RaycastTouchInput {
       if (isRaycastTouchTextObject(child) && child.text.includes('TOCA PARA ACTIVAR AUDIO')) {
         child.setVisible(touchVisible && !this.audioUnlocked && !this.layout.portraitPrompt);
       }
-      if (isRaycastTouchTextObject(child) && child.text.includes('GIRA TU iPAD')) {
+      if (isRaycastTouchTextObject(child) && child.text.includes('GIRA TU CELULAR')) {
         child.setVisible(touchVisible && this.layout.portraitPrompt);
       }
     }
@@ -748,7 +889,7 @@ export class RaycastTouchInput {
 
   private showPortraitPrompt(visible: boolean): void {
     for (const child of this.overlay) {
-      if (isRaycastTouchTextObject(child) && child.text.includes('GIRA TU iPAD')) {
+      if (isRaycastTouchTextObject(child) && child.text.includes('GIRA TU CELULAR')) {
         child.setVisible(visible);
       }
     }
@@ -895,6 +1036,7 @@ export class RaycastTouchInput {
   }
 
   private processContactUp(contact: TouchContactPoint, event?: Event): void {
+    this.requestImmersiveMode();
     const state = this.activePointers.get(contact.id);
     if (state && shouldRaycastTouchPreventDefault(this.mode, true)) this.suppressDomEvent(event);
     if (!state) return;
@@ -1064,6 +1206,8 @@ export class RaycastTouchInput {
 
   private handleTouchListEvent(event: TouchEvent, phase: 'start' | 'move' | 'end' | 'cancel'): void {
     if (!event.changedTouches.length) return;
+    // Sin controles visibles (mouse con pantalla táctil, o desactivados) no se tocan los eventos del juego.
+    if (!this.connected) return;
     this.suppressDomEvent(event);
     const touches = Array.from(event.changedTouches);
     const signaturePhase: 'down' | 'move' | 'up' | 'cancel' =

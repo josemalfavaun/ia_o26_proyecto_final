@@ -28,6 +28,7 @@ body {
 #app {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   position: relative;
   display: flex;
   align-items: center;
@@ -115,4 +116,55 @@ body {
   padding: 4px 8px;
   font-size: 16px;
   line-height: 1;
+}
+
+#touch-rotate-prompt {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  box-sizing: border-box;
+  background: #0b0d12;
+  color: #edf7f3;
+  font-family: monospace;
+  text-align: center;
+  touch-action: none;
+}
+
+#touch-rotate-prompt .touch-rotate-icon {
+  width: 54px;
+  height: 94px;
+  border: 4px solid #6bf2d5;
+  border-radius: 12px;
+  box-sizing: border-box;
+  animation: touch-rotate-turn 2.4s ease-in-out infinite;
+}
+
+#touch-rotate-prompt .touch-rotate-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #bfffee;
+}
+
+#touch-rotate-prompt .touch-rotate-detail {
+  margin: 0;
+  font-size: 14px;
+  color: #9ab6c4;
+}
+
+@keyframes touch-rotate-turn {
+  0%,
+  25% {
+    transform: rotate(0deg);
+  }
+  60%,
+  100% {
+    transform: rotate(-90deg);
+  }
 }

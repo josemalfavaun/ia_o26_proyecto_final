@@ -1962,6 +1962,15 @@ export class RaycastScene extends Phaser.Scene {
   private pollTouchInput(): void {
     if (!this.touchInput) return;
     this.touchInput.update();
+    if (
+      this.touchInput.isPortraitBlocked() &&
+      !this.gamePaused &&
+      this.playerAlive &&
+      !this.levelComplete &&
+      this.isRaycastSceneActive()
+    ) {
+      this.openPauseMenu();
+    }
     const touchMessage = this.touchInput.consumeStatusMessage();
     if (touchMessage) {
       this.setCombatMessage(touchMessage, 1400);
@@ -1990,7 +1999,7 @@ export class RaycastScene extends Phaser.Scene {
 
     if (!this.gamePaused) {
       if (this.touchInput.consumePressed('reload')) this.handleRetry();
-      if (this.touchInput.consumePressed('fire')) this.handleFireInput();
+      if (this.touchInput.consumePressed('fire') || this.touchInput.isHeld('fire')) this.handleFireInput();
       if (this.touchInput.consumePressed('weapon1')) this.handleWeaponSlotOne();
       if (this.touchInput.consumePressed('weapon2')) this.handleWeaponSlotTwo();
       if (this.touchInput.consumePressed('weapon3')) this.handleWeaponSlotThree();
