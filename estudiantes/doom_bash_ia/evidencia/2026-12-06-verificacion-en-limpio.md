@@ -28,5 +28,6 @@ son de la memoria probabilística); `npm run build` compila; `eslint` sin avisos
 `revisar.py` en verde, tanto con `estado = "propuesta"` como con `estado = "entrega"` y una URL en `demo`. Único aviso
 (no bloquea): `ricardolimonada03-source` no tiene filas en la bitácora.
 
-Docker no se corrió en esta verificación; la última corrida de `docker compose up --build` es la del 26 de
-noviembre (ver `evidencia/2026-11-26-docker-y-estudio.md`).
+Docker no se corrió en esta verificación en clon limpio. Se corrió después, en la computadora de José, con el
+resultado de `evidencia/2026-12-06-docker-compose.md`; la corrida anterior es la del 26 de noviembre
+(`evidencia/2026-11-26-docker-y-estudio.md`).
