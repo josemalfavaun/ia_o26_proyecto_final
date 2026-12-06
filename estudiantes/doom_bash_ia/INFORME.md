@@ -53,6 +53,7 @@ partidas con personas dependen de que se junten archivos del modo estudio (secci
 | Red neuronal de combate ajustada con CMA-ES | Hecho (28 nov), dos corridas medidas y conectado al juego (tecla `U`). Resultado neutro a ligeramente positivo, no concluyente |
 | M5 Narrador con salida estructurada | Hecho y medido con un modelo real: 20 % de respuestas válidas con el primer prompt (error propio) y 100 % con el corregido; el campo `tono` casi no varía |
 | Modo estudio para partidas con personas | Hecho y probado; **datos reales: aún no hay** |
+| Memoria probabilística de los enemigos (aportación de `ricardolimonada03-source`) | Hecha como módulo aparte (`src/ai/memoria/`, 612 líneas de pruebas) y conectada al juego solo con `?memoria=1`. **Sin medición**: no hay benchmark ni comparación contra el acechador; se reporta como experimental |
 
 El plan original ([`docs/PLAN_IA.md`](docs/PLAN_IA.md)) ya decía que M4 era lo primero que se recortaba si faltaba tiempo;
 al final se hizo, con las limitaciones de la sección 7.
@@ -341,6 +342,7 @@ el jefe cae, guarda su creencia en el navegador y empieza otra ventana.
 **Qué se verificó.** Pruebas unitarias del runtime (14) y de todo el proyecto (859 en total, en 118 archivos). En el demo desplegado se
 comprobó que A\* planifica rutas (8 planes y 74 nodos en los primeros segundos), que el bandido elige un brazo al aparecer
 el jefe (se vio `ritmo-12`, ventana 6/40 s) y que expectimax muestra su decisión en vivo (1.15 ms por decisión).
+En una prueba manual en el navegador, dos encuentros terminaron por derrota. En ambos se registró una recompensa de 0 y, tras recargar la página, las opciones conservaron sus datos.
 
 **Qué no se verificó.**
 
@@ -399,7 +401,7 @@ arriba; se declaran para que el código de esas carpetas no quede sin explicar:
 
 ```bash
 npm ci
-npm test                             # 118 archivos, 859 pruebas
+npm test                             # 120 archivos, 883 pruebas
 npm run bench:sim
 npm run bench:nav
 npm run bench:boss -- --seeds 40     # varios minutos

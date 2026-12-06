@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { createAiRuntime, type AiRuntime } from '../../ai/runtime/AiRuntime';
+import { MemoriaEnemigos } from '../../ai/memoria/memoriaEnemigos';
 import { GAME_HEIGHT, GAME_WIDTH } from '../dimensions';
 import { DoorSystem } from '../systems/DoorSystem';
 import { GameDirector, type SpawnRequest } from '../systems/GameDirector';
@@ -464,6 +465,7 @@ export class RaycastScene extends Phaser.Scene {
   private aiRuntime: AiRuntime | null = null;
   /** Modo estudio: ya se mostró el aviso de consentimiento en esta sesión (una negativa no se vuelve a preguntar). */
   private studyConsentAsked = false;
+  private memoriaEnemigos = new MemoriaEnemigos();
   private aiPanelVisible = false;
   /** El jugador disparó desde el último cuadro (lo oye el acechador estilo Alien). */
   private aiShotSinceLastFrame = false;
@@ -1208,6 +1210,7 @@ export class RaycastScene extends Phaser.Scene {
       config: createRaycastDifficultyDirectorConfig(this.currentLevel.director.config, this.difficultyId),
       spawnPoints: this.currentLevel.director.spawnPoints
     });
+    this.memoriaEnemigos = new MemoriaEnemigos();
     this.enemies = this.buildLevelEnemiesForEvent();
     const hudLayout = buildRaycastHudLayout(GAME_WIDTH, GAME_HEIGHT);
     const difficultyPreset = getRaycastDifficultyPreset(this.difficultyId);
@@ -1854,7 +1857,23 @@ export class RaycastScene extends Phaser.Scene {
     this.aiRuntime.update(frame);
     if (this.aiPanelVisible && this.time.now >= this.aiPanelRefreshAt) {
       this.aiPanelRefreshAt = this.time.now + 250;
-      this.aiPanelText.setText(this.aiRuntime.panelLines(frame).join('\n'));
+      const memoriaActiva = new URLSearchParams(window.location.search).get('memoria') === '1';
+      const lineasPanel = this.aiRuntime.panelLines(frame);
+      if (memoriaActiva) {
+        lineasPanel.push('Memoria probabilística: activa (?memoria=1)');
+        const rastreado = this.enemies.find(
+          (enemigo) => enemigo.alive && this.memoriaEnemigos.objetivo(enemigo.id, this.map.grid)
+        );
+        const objetivo = rastreado ? this.memoriaEnemigos.objetivo(rastreado.id, this.map.grid) : null;
+        if (rastreado && objetivo) {
+          lineasPanel.push(`  enemigo: ${rastreado.id}`);
+          lineasPanel.push(`  casilla probable: (${objetivo.x}, ${objetivo.y})`);
+          lineasPanel.push(`  probabilidad: ${(objetivo.probabilidad * 100).toFixed(1)}%`);
+        } else {
+          lineasPanel.push('  esperando una observación');
+        }
+      }
+      this.aiPanelText.setText(lineasPanel.join('\n'));
     }
   }
 
@@ -3372,7 +3391,11 @@ export class RaycastScene extends Phaser.Scene {
         projectileSpeedMultiplier: this.activeLevelEvent.effects.enemyProjectileSpeedMultiplier ?? 1,
         navigator: this.aiRuntime?.navigator(),
         searchGoal: stalkers?.searchGoal,
-        combatSteer: this.aiRuntime?.combatNet()?.steer
+        combatSteer: this.aiRuntime?.combatNet()?.steer,
+        memoria:
+          new URLSearchParams(window.location.search).get('memoria') === '1'
+            ? this.memoriaEnemigos
+            : undefined
       }
     );
     if (enemyResult.flashActivations.length > 0) {

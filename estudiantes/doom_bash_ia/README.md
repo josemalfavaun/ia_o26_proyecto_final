@@ -32,7 +32,7 @@ Sin Docker, para desarrollar (Node 22):
 ```bash
 npm ci
 npm run dev          # juego en http://localhost:5173
-npm test             # pruebas unitarias (vitest): 118 archivos, 859 pruebas
+npm test             # pruebas unitarias (vitest): 120 archivos, 883 pruebas
 npm run lint
 ```
 
@@ -76,6 +76,7 @@ aprende el bandido se guardan en el navegador. Detalles en [`docs/PANEL_IA.md`](
 | M4 Bot jugador con Q-learning | Hecho y medido en el simulador; no se conecta al juego. Resultado mixto | `src/ai/qlearn/` | [`docs/QLEARNING.md`](docs/QLEARNING.md) |
 | Red neuronal de combate (140 pesos) ajustada con CMA-ES separable | Hecho, dos corridas medidas; conectado al juego. Neutro a ligeramente positivo, no concluyente | `src/ai/neural/` | [`docs/RED_NEURONAL.md`](docs/RED_NEURONAL.md) |
 | M5 Narrador con salida estructurada | Hecho y medido con Ollama (llama3.2:3b): 100 % de respuestas válidas tras corregir el prompt (20 % con el primero) | `server/src/gameMasterStructured.ts` | [`docs/NARRADOR.md`](docs/NARRADOR.md) |
+| Memoria probabilística de los enemigos (aportación de `ricardolimonada03-source`) | Hecha y con pruebas unitarias; sin medición. Se activa solo con `?memoria=1` | `src/ai/memoria/` | |
 | Modo estudio (partidas con personas) | Hecho y probado; aún sin datos reales | `src/ai/runtime/AiRuntime.ts`, `src/ai/study/` | [`docs/ESTUDIO.md`](docs/ESTUDIO.md) |
 
 ## Cómo reproducir las mediciones
